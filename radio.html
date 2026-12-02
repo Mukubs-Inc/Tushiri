@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Magamba FM — Midnight Frequency</title>
+  <link rel="stylesheet" href="radio.css">
+</head>
+<body>
+  <main class="radio-app">
+    <header class="topbar">
+      <button class="icon-button menu-button" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="brand">
+        <span class="brand-mark">MAGAMBA</span>
+        <span class="brand-frequency">FM</span>
+      </div>
+      <button class="icon-button profile-button" id="authButton" aria-label="Admin sign in">Sign in</button>
+    </header>
+
+    <section class="now-playing">
+      <div class="cover-art" aria-label="Album artwork">
+        <div class="cover-glow"></div>
+        <div class="cover-orbit orbit-one"></div>
+        <div class="cover-orbit orbit-two"></div>
+        <div class="cover-sun"></div>
+        <div class="cover-horizon"></div>
+      </div>
+
+      <div class="track-details">
+        <p class="eyebrow">NOW PLAYING <span class="live-dot"></span></p>
+        <h1>No episode selected</h1>
+        <p class="artist">Choose audio from your device</p>
+      </div>
+
+      <div class="progress-wrap">
+        <span id="elapsed">0:00</span>
+        <input id="progress" class="progress" type="range" min="0" max="100" value="0" aria-label="Track progress" disabled>
+        <span id="duration">0:00</span>
+      </div>
+      <p class="player-message" id="playerMessage" role="status">Loading Magamba FM episodes…</p>
+
+      <div class="main-controls">
+        <button class="icon-button small" id="shuffleButton" aria-label="Shuffle">↝</button>
+        <button class="transport" id="previousButton" aria-label="Previous track">‹</button>
+        <button class="play-button" id="playButton" aria-label="Play" disabled>
+          <span class="pause-icon"></span>
+        </button>
+        <button class="transport" id="nextButton" aria-label="Next track">›</button>
+        <button class="icon-button small" id="repeatButton" aria-label="Repeat">↻</button>
+      </div>
+    </section>
+
+    <section class="station-strip">
+      <div>
+        <p class="eyebrow">UP NEXT</p>
+        <div class="next-track">
+          <div class="mini-cover"></div>
+          <div><strong id="nextTitle">Your station</strong><span id="nextArtist">Add episodes to build your queue</span></div>
+        </div>
+      </div>
+      <div class="station-actions">
+      <label class="upload-button" for="audioUpload" id="uploadLabel" hidden>＋ Upload episode</label>
+      <input id="audioUpload" class="file-input" type="file" accept="audio/*,.3g2,.3gp,.aac,.aif,.aiff,.amr,.flac,.m4a,.m4b,.m4p,.mp3,.mp4,.oga,.ogg,.opus,.wav,.wave,.weba,.webm,.wma" hidden>
+      <button class="like-button" id="likeButton" aria-label="Like track">♡</button>
+      </div>
+    </section>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" aria-label="Radio"><span class="nav-icon radio-icon">◉</span><small>Radio</small></button>
+      <button class="nav-item" aria-label="Library"><span class="nav-icon">≡</span><small>Library</small></button>
+      <button class="nav-item" aria-label="Explore"><span class="nav-icon">⌕</span><small>Explore</small></button>
+      <button class="nav-item" aria-label="Favorites"><span class="nav-icon">♡</span><small>Favorites</small></button>
+    </nav>
+  </main>
+  <audio id="audioPlayer" preload="metadata"></audio>
+  <dialog class="auth-dialog" id="authDialog">
+    <form class="auth-form" id="authForm">
+      <h2>Station admin</h2>
+      <p>Sign in with your Magamba FM admin account to publish an episode.</p>
+      <label for="adminEmail">Email</label>
+      <input id="adminEmail" name="email" type="email" autocomplete="username" required>
+      <label for="adminPassword">Password</label>
+      <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+      <p class="auth-message" id="authMessage" role="status"></p>
+      <div class="auth-actions">
+        <button class="upload-button" type="button" id="closeAuth">Cancel</button>
+        <button class="upload-button primary-action" type="submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="radio.js?v=11"></script>
+</body>
+</html>
