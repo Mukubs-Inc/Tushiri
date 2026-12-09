@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Magamba FM — Midnight Frequency</title>
-  <link rel="stylesheet" href="radio.css">
+  <link rel="stylesheet" href="radio.css?v=3">
 </head>
 <body>
   <main class="radio-app">
@@ -16,7 +16,10 @@
         <span class="brand-mark">MAGAMBA</span>
         <span class="brand-frequency">FM</span>
       </div>
-      <button class="icon-button profile-button" id="authButton" aria-label="Admin sign in">Sign in</button>
+      <div class="header-actions">
+        <button class="skin-button" id="skinButton" type="button" aria-label="Choose appearance" aria-haspopup="dialog">◐</button>
+        <button class="icon-button profile-button" id="authButton" aria-label="Admin sign in">Sign in</button>
+      </div>
     </header>
 
     <section class="now-playing">
@@ -61,20 +64,63 @@
         </div>
       </div>
       <div class="station-actions">
-      <label class="upload-button" for="audioUpload" id="uploadLabel" hidden>＋ Upload episode</label>
-      <input id="audioUpload" class="file-input" type="file" accept="audio/*,.3g2,.3gp,.aac,.aif,.aiff,.amr,.flac,.m4a,.m4b,.m4p,.mp3,.mp4,.oga,.ogg,.opus,.wav,.wave,.weba,.webm,.wma" hidden>
       <button class="like-button" id="likeButton" aria-label="Like track">♡</button>
       </div>
     </section>
 
+    <section class="library-view" id="libraryView" aria-labelledby="libraryTitle" hidden>
+      <div class="library-heading">
+        <div>
+          <p class="eyebrow">MAGAMBA FM</p>
+          <h1 id="libraryTitle">Episodes</h1>
+        </div>
+        <label class="upload-button" for="audioUpload" id="uploadLabel" hidden>＋ Upload episode</label>
+      </div>
+      <label class="library-search-label" for="librarySearch">Find an episode</label>
+      <input class="library-search" id="librarySearch" type="search" placeholder="Search title or artist" autocomplete="off">
+      <p class="library-count" id="libraryCount" aria-live="polite"></p>
+      <div class="episode-list" id="episodeList"></div>
+    </section>
+
     <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item active" aria-label="Radio"><span class="nav-icon radio-icon">◉</span><small>Radio</small></button>
-      <button class="nav-item" aria-label="Library"><span class="nav-icon">≡</span><small>Library</small></button>
-      <button class="nav-item" aria-label="Explore"><span class="nav-icon">⌕</span><small>Explore</small></button>
-      <button class="nav-item" aria-label="Favorites"><span class="nav-icon">♡</span><small>Favorites</small></button>
+      <button class="nav-item active" id="radioNav" type="button" aria-label="Radio" aria-pressed="true"><span class="nav-icon radio-icon">◉</span><small>Radio</small></button>
+      <button class="nav-item" id="libraryNav" type="button" aria-label="Library" aria-pressed="false"><span class="nav-icon">≡</span><small>Library</small></button>
     </nav>
   </main>
   <audio id="audioPlayer" preload="metadata"></audio>
+  <input id="audioUpload" class="file-input" type="file" accept="audio/*,.3g2,.3gp,.aac,.aif,.aiff,.amr,.flac,.m4a,.m4b,.m4p,.mp3,.mp4,.oga,.ogg,.opus,.wav,.wave,.weba,.webm,.wma" hidden>
+  <dialog class="auth-dialog" id="episodeDialog" aria-labelledby="episodeDialogTitle">
+    <form class="auth-form" id="episodeForm">
+      <h2 id="episodeDialogTitle">Episode details</h2>
+      <p id="episodeFormHint">Add details listeners will see in the station.</p>
+      <label for="episodeTitle">Episode title</label>
+      <input id="episodeTitle" name="title" type="text" maxlength="120" required>
+      <label for="episodeArtist">Artist or host</label>
+      <input id="episodeArtist" name="artist" type="text" maxlength="120" required>
+      <p class="auth-message" id="episodeMessage" role="status"></p>
+      <div class="auth-actions">
+        <button class="upload-button" type="button" id="cancelEpisode">Cancel</button>
+        <button class="upload-button primary-action" id="saveEpisode" type="submit">Save episode</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="skin-dialog" id="skinDialog" aria-labelledby="skinTitle">
+    <div class="skin-content">
+      <h2 id="skinTitle">Choose your skin</h2>
+      <p>Your appearance choice is saved on this device.</p>
+      <div class="skin-options">
+        <button class="skin-option" type="button" data-skin-value="midnight" aria-pressed="true">
+          <span class="skin-swatch midnight-swatch"></span>
+          <span><strong>Midnight</strong><small>Purple night and lime</small></span>
+        </button>
+        <button class="skin-option" type="button" data-skin-value="retro" aria-pressed="false">
+          <span class="skin-swatch retro-swatch"></span>
+          <span><strong>Retro radio</strong><small>Warm walnut and gold</small></span>
+        </button>
+      </div>
+      <button class="skin-close" id="closeSkin" type="button">Done</button>
+    </div>
+  </dialog>
   <dialog class="auth-dialog" id="authDialog">
     <form class="auth-form" id="authForm">
       <h2>Station admin</h2>
@@ -93,6 +139,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="radio.js?v=11"></script>
+  <script src="radio.js?v=13"></script>
 </body>
 </html>

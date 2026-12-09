@@ -2,6 +2,10 @@
 
 This project contains two separate apps: the original Tushiri game at `index.html` and the Magamba FM radio player at `radio.html`.
 
+Magamba FM includes Midnight and Retro Radio skins. Use the ◐ appearance button in the header to switch skins; the selection is saved in the current browser. Ambient background, artwork, and retro dial animations respect the device's reduced-motion preference.
+
+The radio Library lets listeners search and play published episodes. Admins can add a title and artist or host during upload, then edit those details from the Library. Filenames are only used as a suggested title.
+
 ## Open the apps
 
 - Game: open `index.html` or visit the site root.
@@ -24,9 +28,9 @@ This project contains two separate apps: the original Tushiri game at `index.htm
    ```
 4. `supabase-config.js` contains the project's URL and publishable key. The publishable key is intended for browser use; access is restricted by the database and storage policies created by the SQL setup.
 5. In **Storage → Settings**, set the project's global maximum file size to 5 GB if your Supabase plan allows it. The bucket is configured for the same maximum.
-6. Serve or deploy the site over HTTPS. Open `/radio.html`, sign in with the admin account, and choose **Upload episode**. Large files use resumable uploads and show transfer progress. Keep the page open until the upload finishes.
+6. Serve or deploy the site over HTTPS. Open `/radio.html`, sign in with the admin account, open **Library**, and choose **Upload episode**. Enter a listener-facing title and artist or host before publishing. To update existing episodes, use **Edit** beside a Library item. Large files use resumable uploads and show transfer progress. Keep the page open until the upload finishes.
 
-Only authorized admin accounts can upload or manage episode records. Listeners can play published episodes without signing in. The upload form accepts common audio types including MP3, M4A/M4B, AAC, WAV, FLAC, OGG/OPUS, AIFF, AMR, WebM, and WMA; it uses the filename as the episode title and “Magamba FM” as the artist. M4A-family files are stored with the standard `audio/mp4` media type. Accepted file types are not guaranteed to play in every browser: codec support varies, and this static app does not transcode audio. MP3, AAC, and WAV are broadly compatible. Actual maximum file size is subject to Supabase's project plan and global Storage limit.
+Only authorized admin accounts can upload or manage episode records. Listeners can browse, search, and play published episodes without signing in. The upload form accepts common audio types including MP3, M4A/M4B, AAC, WAV, FLAC, OGG/OPUS, AIFF, AMR, WebM, and WMA. M4A-family files are stored with the standard `audio/mp4` media type. Accepted file types are not guaranteed to play in every browser: codec support varies, and this static app does not transcode audio. MP3, AAC, and WAV are broadly compatible. Actual maximum file size is subject to Supabase's project plan and global Storage limit.
 
 ## Publish with GitHub Pages
 1. Create a new GitHub repository.

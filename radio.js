@@ -19,6 +19,23 @@ const authButton = document.getElementById('authButton');
 const authDialog = document.getElementById('authDialog');
 const authForm = document.getElementById('authForm');
 const authMessage = document.getElementById('authMessage');
+const skinButton = document.getElementById('skinButton');
+const skinDialog = document.getElementById('skinDialog');
+const episodeList = document.getElementById('episodeList');
+const librarySearch = document.getElementById('librarySearch');
+const libraryCount = document.getElementById('libraryCount');
+const libraryView = document.getElementById('libraryView');
+const radioApp = document.querySelector('.radio-app');
+const radioNav = document.getElementById('radioNav');
+const libraryNav = document.getElementById('libraryNav');
+const episodeDialog = document.getElementById('episodeDialog');
+const episodeForm = document.getElementById('episodeForm');
+const episodeDialogTitle = document.getElementById('episodeDialogTitle');
+const episodeFormHint = document.getElementById('episodeFormHint');
+const episodeTitleInput = document.getElementById('episodeTitle');
+const episodeArtistInput = document.getElementById('episodeArtist');
+const episodeMessage = document.getElementById('episodeMessage');
+const saveEpisodeButton = document.getElementById('saveEpisode');
 
 const config = window.MAGAMBA_SUPABASE_CONFIG;
 const supabaseClient = config && window.supabase
@@ -37,6 +54,32 @@ let isShuffling = false;
 let isRepeating = false;
 let isStationAdmin = false;
 let currentSession = null;
+let editingEpisodeId = null;
+let metadataResolver = null;
+
+function setSkin(skin, save = false) {
+  const selectedSkin = skin === 'retro' ? 'retro' : 'midnight';
+  document.body.classList.toggle('theme-retro', selectedSkin === 'retro');
+  document.querySelectorAll('[data-skin-value]').forEach(option => {
+    option.setAttribute('aria-pressed', String(option.dataset.skinValue === selectedSkin));
+  });
+
+  if (save) {
+    try {
+      localStorage.setItem('magambaFmSkin', selectedSkin);
+    } catch (error) {
+      playerMessage.textContent = `Skin changed for this visit, but the preference could not be saved: ${error.message}`;
+    }
+  }
+}
+
+let savedSkin = 'midnight';
+try {
+  savedSkin = localStorage.getItem('magambaFmSkin') || 'midnight';
+} catch (error) {
+  playerMessage.textContent = `Could not load the saved appearance preference: ${error.message}`;
+}
+setSkin(savedSkin);
 
 function formatTime(value) {
   if (!Number.isFinite(value)) return '0:00';
@@ -63,11 +106,87 @@ function updateQueuePreview() {
   nextArtist.textContent = upcoming ? upcoming.artist : 'No other episodes in the queue';
 }
 
+function showView(view) {
+  const isLibrary = view === 'library';
+  radioApp.classList.toggle('library-mode', isLibrary);
+  libraryView.hidden = !isLibrary;
+  radioNav.classList.toggle('active', !isLibrary);
+  libraryNav.classList.toggle('active', isLibrary);
+  radioNav.setAttribute('aria-pressed', String(!isLibrary));
+  libraryNav.setAttribute('aria-pressed', String(isLibrary));
+  if (isLibrary) librarySearch.focus();
+}
+
+function renderLibrary() {
+  const query = librarySearch.value.trim().toLocaleLowerCase();
+  const filteredTracks = tracks
+    .map((track, index) => ({ track, index }))
+    .filter(({ track }) => `${track.title} ${track.artist}`.toLocaleLowerCase().includes(query));
+
+  episodeList.replaceChildren();
+  libraryCount.textContent = query
+    ? `${filteredTracks.length} of ${tracks.length} ${tracks.length === 1 ? 'episode' : 'episodes'}`
+    : `${tracks.length} ${tracks.length === 1 ? 'episode' : 'episodes'}`;
+
+  if (filteredTracks.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'library-empty';
+    empty.textContent = tracks.length === 0
+      ? 'No episodes yet. Published Magamba FM episodes will appear here.'
+      : 'No episodes match your search.';
+    episodeList.append(empty);
+    return;
+  }
+
+  filteredTracks.forEach(({ track, index }) => {
+    const row = document.createElement('article');
+    row.className = 'episode-row';
+    if (index === currentTrack) row.classList.add('episode-current');
+
+    const play = document.createElement('button');
+    play.className = 'episode-play';
+    play.type = 'button';
+    play.setAttribute('aria-label', `Play ${track.title} by ${track.artist}`);
+
+    const art = document.createElement('span');
+    art.className = 'episode-art';
+    art.setAttribute('aria-hidden', 'true');
+    art.textContent = index === currentTrack && isPlaying ? '♫' : '▶';
+
+    const copy = document.createElement('span');
+    copy.className = 'episode-copy';
+    const trackTitle = document.createElement('strong');
+    trackTitle.textContent = track.title;
+    const trackArtist = document.createElement('span');
+    trackArtist.textContent = track.artist;
+    copy.append(trackTitle, trackArtist);
+    play.append(art, copy);
+    play.addEventListener('click', () => {
+      selectTrack(index);
+      showView('radio');
+    });
+    row.append(play);
+
+    if (isStationAdmin) {
+      const edit = document.createElement('button');
+      edit.className = 'episode-edit';
+      edit.type = 'button';
+      edit.textContent = 'Edit';
+      edit.setAttribute('aria-label', `Edit ${track.title}`);
+      edit.addEventListener('click', () => openEditDialog(track));
+      row.append(edit);
+    }
+
+    episodeList.append(row);
+  });
+}
+
 function setPlaying(nextState) {
   isPlaying = nextState;
   playButton.classList.toggle('playing', !isPlaying);
   playButton.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
   playButton.disabled = currentTrack < 0;
+  renderLibrary();
 }
 
 function toTrack(episode) {
@@ -78,6 +197,7 @@ function toTrack(episode) {
     id: episode.id,
     title: episode.title,
     artist: episode.artist,
+    storagePath: episode.storage_path,
     url: data.publicUrl
   };
 }
@@ -114,6 +234,21 @@ function isAudioFile(file) {
   return file.type.startsWith('audio/') || SUPPORTED_AUDIO_EXTENSIONS.has(extension);
 }
 
+function requestEpisodeMetadata(defaultTitle, defaultArtist) {
+  editingEpisodeId = null;
+  episodeDialogTitle.textContent = 'Publish an episode';
+  episodeFormHint.textContent = 'Add listener-friendly details for this episode.';
+  episodeTitleInput.value = defaultTitle;
+  episodeArtistInput.value = defaultArtist;
+  episodeMessage.textContent = '';
+  saveEpisodeButton.textContent = 'Continue to upload';
+  return new Promise(resolve => {
+    metadataResolver = resolve;
+    episodeDialog.showModal();
+    episodeTitleInput.focus();
+  });
+}
+
 async function loadEpisodes() {
   const { data, error } = await supabaseClient
     .from('episodes')
@@ -123,10 +258,12 @@ async function loadEpisodes() {
 
   if (error) {
     playerMessage.textContent = `Could not load station episodes: ${error.message}`;
+    renderLibrary();
     return;
   }
 
   tracks.splice(0, tracks.length, ...data.map(toTrack));
+  renderLibrary();
   if (tracks.length === 0) {
     currentTrack = -1;
     title.textContent = 'No episodes yet';
@@ -146,6 +283,7 @@ async function updateAuthState(session) {
   currentSession = session;
   isStationAdmin = false;
   uploadLabel.hidden = true;
+  renderLibrary();
 
   if (!session) {
     authButton.textContent = 'Sign in';
@@ -164,6 +302,7 @@ async function updateAuthState(session) {
 
   isStationAdmin = data === true;
   uploadLabel.hidden = !isStationAdmin;
+  renderLibrary();
   if (isStationAdmin) {
     authDialog.close();
     authMessage.textContent = '';
@@ -269,10 +408,14 @@ uploadInput.addEventListener('change', async () => {
     return;
   }
 
+  const defaultTitle = file.name.replace(/\.[^.]+$/, '') || file.name;
+  const metadata = await requestEpisodeMetadata(defaultTitle, 'Magamba FM');
+  if (!metadata) return;
+
   const fileName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-');
   const contentType = getAudioContentType(file);
   const storagePath = `${crypto.randomUUID()}-${fileName}`;
-  const episodeTitle = file.name.replace(/\.[^.]+$/, '') || file.name;
+  const episodeTitle = metadata.title;
   playerMessage.textContent = 'Preparing resumable upload… keep this page open until it finishes.';
 
   const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
@@ -317,7 +460,7 @@ uploadInput.addEventListener('change', async () => {
     .from('episodes')
     .insert({
       title: episodeTitle,
-      artist: 'Magamba FM',
+      artist: metadata.artist,
       storage_path: storagePath,
       published: true
     })
@@ -336,7 +479,93 @@ uploadInput.addEventListener('change', async () => {
 
   tracks.unshift(toTrack(episode));
   selectTrack(0);
+  renderLibrary();
   playerMessage.textContent = 'Episode uploaded and published for listeners.';
+});
+
+function openEditDialog(track) {
+  editingEpisodeId = track.id;
+  episodeDialogTitle.textContent = 'Edit episode details';
+  episodeFormHint.textContent = 'Update the title and artist or host shown to listeners.';
+  episodeTitleInput.value = track.title;
+  episodeArtistInput.value = track.artist;
+  episodeMessage.textContent = '';
+  saveEpisodeButton.textContent = 'Save changes';
+  episodeDialog.showModal();
+  episodeTitleInput.focus();
+}
+
+episodeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const metadata = {
+    title: episodeTitleInput.value.trim(),
+    artist: episodeArtistInput.value.trim()
+  };
+  if (!metadata.title || !metadata.artist) {
+    episodeMessage.textContent = 'Enter both an episode title and an artist or host.';
+    return;
+  }
+
+  if (editingEpisodeId) {
+    const episodeId = editingEpisodeId;
+    saveEpisodeButton.disabled = true;
+    episodeMessage.textContent = 'Saving episode details…';
+    const { data: episode, error } = await supabaseClient
+      .from('episodes')
+      .update(metadata)
+      .eq('id', episodeId)
+      .select('id, title, artist, storage_path')
+      .single();
+    saveEpisodeButton.disabled = false;
+    if (error) {
+      episodeMessage.textContent = `Could not update episode: ${error.message}`;
+      return;
+    }
+
+    const updatedTrack = toTrack(episode);
+    const trackIndex = tracks.findIndex(track => track.id === episodeId);
+    if (trackIndex < 0) {
+      episodeMessage.textContent = 'The episode was updated, but it is no longer in this list. Refresh to reload it.';
+      return;
+    }
+    tracks[trackIndex] = updatedTrack;
+    if (trackIndex === currentTrack) {
+      title.textContent = updatedTrack.title;
+      artist.textContent = updatedTrack.artist;
+    }
+    updateQueuePreview();
+    renderLibrary();
+    editingEpisodeId = null;
+    episodeDialog.close();
+    playerMessage.textContent = 'Episode details updated.';
+    return;
+  }
+
+  const resolveMetadata = metadataResolver;
+  metadataResolver = null;
+  if (resolveMetadata) {
+    episodeDialog.close();
+    resolveMetadata(metadata);
+  }
+});
+
+document.getElementById('cancelEpisode').addEventListener('click', () => {
+  editingEpisodeId = null;
+  episodeDialog.close();
+  if (metadataResolver) {
+    const resolveMetadata = metadataResolver;
+    metadataResolver = null;
+    resolveMetadata(null);
+  }
+});
+
+episodeDialog.addEventListener('cancel', () => {
+  editingEpisodeId = null;
+  if (metadataResolver) {
+    const resolveMetadata = metadataResolver;
+    metadataResolver = null;
+    resolveMetadata(null);
+  }
 });
 
 likeButton.addEventListener('click', () => {
@@ -403,6 +632,12 @@ authForm.addEventListener('submit', async event => {
 
 document.getElementById('closeAuth').addEventListener('click', () => authDialog.close());
 
+skinButton.addEventListener('click', () => skinDialog.showModal());
+document.getElementById('closeSkin').addEventListener('click', () => skinDialog.close());
+document.querySelectorAll('[data-skin-value]').forEach(option => {
+  option.addEventListener('click', () => setSkin(option.dataset.skinValue, true));
+});
+
 if (!supabaseClient) {
   playerMessage.textContent = 'Station connection is not configured. Check the Supabase project settings.';
   authButton.disabled = true;
@@ -419,9 +654,6 @@ if (!supabaseClient) {
   });
 }
 
-document.querySelectorAll('.nav-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-    item.classList.add('active');
-  });
-});
+radioNav.addEventListener('click', () => showView('radio'));
+libraryNav.addEventListener('click', () => showView('library'));
+librarySearch.addEventListener('input', renderLibrary);
